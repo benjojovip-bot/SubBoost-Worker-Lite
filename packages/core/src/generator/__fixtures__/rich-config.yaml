@@ -123,9 +123,6 @@ rules:
   - PROCESS-NAME,r5apex_dx12.exe,DIRECT
   - PROCESS-NAME,start_protected_game.exe,DIRECT
   - PROCESS-NAME,EasyAntiCheat_EOS.exe,DIRECT
-  - DOMAIN-SUFFIX,example.org,流媒体
-  - GEOSITE,example,DIRECT
-  - RULE-SET,ruleset-1,流媒体
   - PROCESS-NAME,example-process.exe,DIRECT
   - DOMAIN-SUFFIX,proxy.example.com,🚀 自动选择
   - DOMAIN-SUFFIX,ads.example.com,广告拦截
@@ -133,6 +130,9 @@ rules:
   - DOMAIN-SUFFIX,example.net,🇨🇳 国内直连
   - IP-CIDR,192.0.2.10/32,🇨🇳 国内直连,no-resolve
   - IP-CIDR,198.51.100.0/32,🚀 自动选择,no-resolve
+  - DOMAIN-SUFFIX,example.org,流媒体
+  - GEOSITE,example,DIRECT
+  - RULE-SET,ruleset-1,流媒体
   - RULE-SET,广告集合_rules,流媒体
   - GEOSITE,private,🇨🇳 国内直连
   - GEOSITE,onedrive,🇨🇳 国内直连
