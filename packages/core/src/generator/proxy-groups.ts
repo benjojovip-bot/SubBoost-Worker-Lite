@@ -442,6 +442,20 @@ function buildCustomGroup(context: GroupBuildContext, customGroup: CustomProxyGr
         }
       );
     }
+    if (customGroup.advanced?.includeAllFilter && customGroup.advanced.includeRegex) {
+      // mihomo include-all + filter：节点成员由客户端按正则匹配，组内无节点时也不报错；
+      // proxies 只保留 extraMembers 里的非节点成员（分组/DIRECT/REJECT）
+      return {
+        name: customGroup.name,
+        type: "select",
+        proxies: resolveCustom([]),
+        "include-all": true,
+        filter: customGroup.advanced.includeRegex,
+        ...(customGroup.advanced.excludeRegex
+          ? { "exclude-filter": customGroup.advanced.excludeRegex }
+          : {}),
+      };
+    }
     return {
       name: customGroup.name,
       type: "select",

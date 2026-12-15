@@ -367,7 +367,7 @@ function describeTarget(value: RuleTargetValue, ctx: TargetContext): { label: st
 }
 
 /**
- * 规则可选的目标：已开启的分流组 + 启用中的链出口组 + DIRECT/REJECT（不支持直接指向单个节点）
+ * 规则可选的目标：已开启的分流组 + 启用中的自定义分组与链出口组 + DIRECT/REJECT（不支持直接指向单个节点）
  *
  * 链排在分流组后面、固定策略前面，让「走这条链」和「直接走某个组」在列表里分得清。
  */
@@ -375,11 +375,15 @@ export function listRuleTargetOptions(config: ConfigRecord): RuleTargetOption[] 
   const enabled = new Set(getEnabledModuleIds(config));
   const overrides = readNameOverrides(config);
   const chains = readChainGroupRefs(config);
+  const customGroups = normalizeRuleModelFromConfig(config).customProxyGroups.filter(
+    (group) => group.enabled !== false
+  );
   return [
     ...PROXY_GROUP_MODULES.filter((module) => enabled.has(module.id)).map((module) => ({
       value: `module:${module.id}`,
       label: resolveModuleName(module.id, overrides),
     })),
+    ...customGroups.map((group) => ({ value: `custom:${group.id}`, label: group.name.trim() })),
     ...readDialerGroupNames(config).map((name) => ({ value: `raw:${name}`, label: name })),
     ...chains.map((chain) => ({ value: `chain:${chain.id}`, label: chain.name })),
     { value: "policy:DIRECT", label: "DIRECT（直连）" },

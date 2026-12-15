@@ -305,6 +305,8 @@ export interface ProxyGroupAdvancedConfig {
   sourceIds?: string[];
   regions?: NodeRegion[];
   includeRegex?: string;
+  /** 输出为 mihomo include-all + filter，成员由客户端按正则匹配（空组不报错） */
+  includeAllFilter?: boolean;
   excludeRegex?: string;
   groupType?: ProxyGroupGroupType;
   strategy?: LoadBalanceStrategy;

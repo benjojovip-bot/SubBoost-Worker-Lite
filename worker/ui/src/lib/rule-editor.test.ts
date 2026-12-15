@@ -134,6 +134,20 @@ describe("rule editor view", () => {
     expect(fromTargetValue("raw:香港 01")).toBe("香港 01");
   });
 
+  it("offers enabled custom groups as rule targets", () => {
+    const config = {
+      ...defaultConfig(),
+      customProxyGroups: [
+        { id: "sg", name: "🇸🇬 新加坡出口", groupType: "select", members: [] },
+        { id: "off", name: "停用组", groupType: "select", members: [], enabled: false },
+      ],
+    };
+    const options = listRuleTargetOptions(config);
+    expect(options).toContainEqual({ value: "custom:sg", label: "🇸🇬 新加坡出口" });
+    expect(options.map((option) => option.value)).not.toContain("custom:off");
+    expect(fromTargetValue("custom:sg")).toEqual({ kind: "custom", id: "sg" });
+  });
+
   it("offers enabled chains as targets and keeps chain:<id> refs when saving", () => {
     const config = {
       ...defaultConfig(),

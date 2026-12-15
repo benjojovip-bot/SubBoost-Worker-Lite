@@ -592,11 +592,20 @@ export function resolveFullRuleOrder(options: RulesGenerateOptions): string[] {
   const editableRuleKeys = getLegacyEditableRuleKeys(preMatchEntries);
   const persistedOrder = normalizePersistedRuleOrder(options);
 
+  const manualInsertIndex = (keys: string[]) => {
+    const anchorIndex = keys.indexOf("module:ad:ad-set");
+    if (anchorIndex >= 0) return anchorIndex;
+    // 广告模块关闭时锚点不存在：插到第一条自定义规则之前，而不是甩到最底部
+    const customIndex = keys.findIndex(
+      (key) => key.startsWith("custom-rule:") || key.startsWith("custom-rule-set:")
+    );
+    return customIndex >= 0 ? customIndex : keys.length;
+  };
+
   const withManualKeys = (keys: string[]) => {
     if (manualKeys.length === 0) return keys;
-    const anchorIndex = keys.indexOf("module:ad:ad-set");
     const next = [...keys];
-    next.splice(anchorIndex >= 0 ? anchorIndex : next.length, 0, ...manualKeys);
+    next.splice(manualInsertIndex(next), 0, ...manualKeys);
     return next;
   };
 
@@ -631,8 +640,7 @@ export function resolveFullRuleOrder(options: RulesGenerateOptions): string[] {
   }
   // 手动域名/进程规则位置由生成器固定（广告规则集之前），不参与可视化排序
   if (manualKeys.length > 0) {
-    const anchorIndex = next.indexOf("module:ad:ad-set");
-    next.splice(anchorIndex >= 0 ? anchorIndex : next.length, 0, ...manualKeys);
+    next.splice(manualInsertIndex(next), 0, ...manualKeys);
   }
 
   return next;

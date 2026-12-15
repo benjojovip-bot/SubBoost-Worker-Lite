@@ -219,6 +219,7 @@ export function normalizeProxyGroupAdvancedConfig(value: unknown): ProxyGroupAdv
     ...(sourceIds.length > 0 ? { sourceIds } : {}),
     ...(regions.length > 0 ? { regions } : {}),
     ...(includeRegex ? { includeRegex } : {}),
+    ...(item.includeAllFilter === true ? { includeAllFilter: true } : {}),
     ...(excludeRegex ? { excludeRegex } : {}),
     ...(groupType ? { groupType } : {}),
     ...(strategy ? { strategy } : {}),

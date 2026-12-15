@@ -350,6 +350,33 @@ describe("proxy group generator", () => {
     expect(groups.find((group) => group.name === "国内直连")?.proxies).toEqual(["DIRECT", "Custom normal"]);
   });
 
+  it("includeAllFilter 输出 include-all + filter，空组也保留", () => {
+    const groups = generateProxyGroups({
+      nodes: [node("Node A")],
+      enabledModules: ["select"],
+      ruleProviderBaseUrl: "https://rules.example.com",
+      testUrl: "https://probe.example.com/204",
+      testInterval: 120,
+      customProxyGroups: [
+        {
+          id: "hk",
+          name: "HK Group",
+          emoji: "",
+          memberSource: "filtered-nodes",
+          includeInGroupMembers: true,
+          groupType: "select",
+          advanced: { includeRegex: "(?i)(HK|HKG)", includeAllFilter: true },
+        },
+      ],
+    });
+    expect(groups.find((group) => group.name === "HK Group")).toMatchObject({
+      type: "select",
+      proxies: [],
+      "include-all": true,
+      filter: "(?i)(HK|HKG)",
+    });
+  });
+
   it("keeps filtered-node generated group variants node-scoped and appends inline custom groups without an insert point", () => {
     const groups = generateProxyGroups({
       nodes: [node("Node A"), node("Node B")],
