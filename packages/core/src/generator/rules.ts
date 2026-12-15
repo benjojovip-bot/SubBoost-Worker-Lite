@@ -593,13 +593,14 @@ export function resolveFullRuleOrder(options: RulesGenerateOptions): string[] {
   const persistedOrder = normalizePersistedRuleOrder(options);
 
   const manualInsertIndex = (keys: string[]) => {
-    const anchorIndex = keys.indexOf("module:ad:ad-set");
-    if (anchorIndex >= 0) return anchorIndex;
-    // 广告模块关闭时锚点不存在：插到第一条自定义规则之前，而不是甩到最底部
+    // 手动条目排在自定义规则之前（与规范顺序一致）；完整顺序里广告锚点恒存在，
+    // 但自定义条目也在锚点之前，按锚点插会落到全部自定义规则之后
     const customIndex = keys.findIndex(
       (key) => key.startsWith("custom-rule:") || key.startsWith("custom-rule-set:")
     );
-    return customIndex >= 0 ? customIndex : keys.length;
+    if (customIndex >= 0) return customIndex;
+    const anchorIndex = keys.indexOf("module:ad:ad-set");
+    return anchorIndex >= 0 ? anchorIndex : keys.length;
   };
 
   const withManualKeys = (keys: string[]) => {
