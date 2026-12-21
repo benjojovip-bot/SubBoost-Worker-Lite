@@ -111,6 +111,23 @@ describe("mergeOrderWithCanvas", () => {
     ];
     expect(mergeOrderWithCanvas([A, B, C], [C, A], loaded)).toEqual([B, C, A]);
   });
+
+  it("升级前保存的 Reality 旧指纹条目命中同一张卡，不再插一遍（Issue #120）", () => {
+    const legacy = "e".repeat(16);
+    const loaded = [
+      { id: A, key: A, legacyKey: legacy },
+      { id: B, key: B },
+    ];
+    // 旧顺序里写的是轮换前的指纹：卡片已经在画布上，不能再当成隐藏条目插回去
+    expect(mergeOrderWithCanvas([legacy, B], [A, B], loaded)).toEqual([A, B]);
+    expect(mergeOrderWithCanvas([legacy], [B, A], loaded)).toEqual([B, A]);
+    // 没有 legacyKey 时旧条目仍然算「不在画布上」
+    expect(mergeOrderWithCanvas([legacy, B], [A, B], [{ id: A, key: A }, { id: B, key: B }])).toEqual([
+      A,
+      legacy,
+      B,
+    ]);
+  });
 });
 
 describe("applyVisibleOrder", () => {
@@ -174,13 +191,24 @@ describe("rebuildCanvasOrder", () => {
     ];
     expect(rebuildCanvasOrder([], monitor, [`旧名字\u0000${A}`])).toEqual(["sg", "hk", B]);
   });
+
+  it("升级前保存的 Reality 旧指纹条目落在同一张卡上（Issue #120）", () => {
+    const legacy = "e".repeat(16);
+    const loaded = [
+      { id: A, key: A, legacyKey: legacy },
+      { id: B, key: B },
+    ];
+    expect(rebuildCanvasOrder([], loaded, [legacy])).toEqual([A, B]);
+    // 旧条目不再额外产出一张卡
+    expect(rebuildCanvasOrder([B], loaded, [legacy, B])).toEqual([A, B]);
+  });
 });
 
 describe("canvasNodeId", () => {
-  it("信息节点把名称算进身份，普通节点直接用内容指纹", () => {
+  it("信息节点把归一化名称算进身份，普通节点直接用内容指纹", () => {
     expect(canvasNodeId({ name: "香港 01", key: A })).toBe(A);
     expect(canvasNodeId({ name: "🇸🇬 SG 三网优化 ｜ 69.9G/250G", key: A })).toBe(
-      `🇸🇬 SG 三网优化 ｜ 69.9G/250G\u0000${A}`
+      `🇸🇬 SG 三网优化\u0000${A}`
     );
   });
 
@@ -191,7 +219,21 @@ describe("canvasNodeId", () => {
         originName: "🇸🇬 SG 三网优化 ｜ 69.9G/250G",
         key: A,
       })
-    ).toBe(`🇸🇬 SG 三网优化 ｜ 69.9G/250G\u0000${A}`);
+    ).toBe(`🇸🇬 SG 三网优化\u0000${A}`);
+  });
+
+  it("流量与剩余天数变化不改变卡片身份", () => {
+    expect(
+      canvasNodeId({
+        name: "GreenCloud-日本软银-300G-年付 | 📊111.52GB|⏳343D",
+        key: A,
+      })
+    ).toBe(
+      canvasNodeId({
+        name: "GreenCloud-日本软银-300G-年付 | 📊113.02GB|⏳342D",
+        key: A,
+      })
+    );
   });
 });
 

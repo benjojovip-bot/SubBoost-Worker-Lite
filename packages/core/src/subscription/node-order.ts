@@ -1,7 +1,7 @@
-import { isRenameKey, nodeRenameKey } from "../node-rename-key";
+import { isRenameKey, legacyNodeRenameKey, nodeRenameKey } from "../node-rename-key";
 import { MONITOR_SERVER_ID_KEY } from "./monitor-traffic-nodes";
 import { getNodeOriginName } from "./node-source-state";
-import { isSubscriptionInfoNodeName } from "./info-node-name";
+import { infoNodeKeyCore, isSubscriptionInfoNodeName } from "./info-node-name";
 import type { ParsedNode } from "../types/node";
 
 /**
@@ -10,7 +10,7 @@ import type { ParsedNode } from "../types/node";
  * 语义：
  * - 普通节点：条目就是内容指纹（`nodeRenameKey`），与改名表、链引用同一套实现：改名不影响命中，
  *   上游改凭据/端口等身份字段后键改变，等价于「旧节点消失 + 新节点出现」。
- * - 信息节点（监控源产出的流量节点）：节点体都是 `{type:"direct"}`，指纹完全相同，光靠指纹
+ * - 信息节点（监控源产出的流量节点）：节点体都是同一个占位节点（固定 ss / 旧快照 direct），指纹完全相同，光靠指纹
  *   只能表达「整组排在哪」，画布上逐卡拖动保存后会被折叠成一条、重新加载又整组回到源顺序。
  *   这类节点写成「名称 + NUL + 指纹」，顺序表因此能精确到一台服务器。
  * - 纯指纹条目仍然有效：命中时整组按原相对顺序输出（旧配置与普通节点都走这条）。
@@ -51,7 +51,8 @@ export function monitorServerIdOf(node: ParsedNode): string {
  *
  * 监控节点优先用上游服务器 id：节点名里带流量数字，源每次刷新都会变
  * （`69.9G` → `70.1G`），拿名字当身份会让改名与排序在刷新后全部失配。
- * 没有服务器 id 时退回「原名 + 指纹」——旧快照与手工构造的节点仍能逐台区分。
+ * 没有服务器 id 时退回「名称主体 + 指纹」——主体去掉会变的流量数字与剩余天数
+ * （第三方订阅里带流量/天数的信息节点），稳定部分仍能逐台区分。
  *
  * 名称取「源里的原名」（`_originName`）而不是当前显示名：改名不改变身份，
  * 否则改完名排序条目与改名表键立刻失配，排序丢失、第二次改名变成新增一条。
@@ -61,7 +62,9 @@ export function nodeOrderEntry(node: ParsedNode): string {
   if (serverId) return `${MONITOR_ENTRY_PREFIX}${serverId}`;
   const key = nodeRenameKey(node);
   const name = getNodeOriginName(node).trim();
-  return isSubscriptionInfoNodeName(name) ? `${name}${NODE_ORDER_ENTRY_SEPARATOR}${key}` : key;
+  return isSubscriptionInfoNodeName(name)
+    ? `${infoNodeKeyCore(name)}${NODE_ORDER_ENTRY_SEPARATOR}${key}`
+    : key;
 }
 
 /** 校验并清理顺序表：非条目字符串、重复项一律丢弃，超长截断。 */
@@ -92,15 +95,19 @@ export function applyNodeOrder<T extends ParsedNode>(nodes: T[], order: string[]
 
   const byEntry = new Map<string, T[]>();
   const byKey = new Map<string, T[]>();
+  const index = (map: Map<string, T[]>, key: string, node: T) => {
+    const group = map.get(key);
+    if (group) group.push(node);
+    else map.set(key, [node]);
+  };
   for (const node of nodes) {
-    const entry = nodeOrderEntry(node);
+    index(byEntry, nodeOrderEntry(node), node);
     const key = nodeRenameKey(node);
-    const entryGroup = byEntry.get(entry);
-    if (entryGroup) entryGroup.push(node);
-    else byEntry.set(entry, [node]);
-    const keyGroup = byKey.get(key);
-    if (keyGroup) keyGroup.push(node);
-    else byKey.set(key, [node]);
+    index(byKey, key, node);
+    // 升级前保存的条目用的是旧口径指纹（Reality 轮换字段参与计算）：一起登记，
+    // 命中的是同一张卡，`emitted` 保证不会被输出两次。
+    const legacyKey = legacyNodeRenameKey(node);
+    if (legacyKey) index(byKey, legacyKey, node);
   }
 
   const emitted = new Set<string>();
