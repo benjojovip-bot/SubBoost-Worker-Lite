@@ -87,7 +87,7 @@ describe("router auth", () => {
     const response = await route(apiRequest("/api/state"), h.env, h.deps);
     expect(response.status).toBe(200);
     const body = (await response.json()) as Record<string, unknown>;
-    expect(body.app).toMatchObject({ name: "SubBoost Lite", version: "1.13.20" });
+    expect(body.app).toMatchObject({ name: "SubBoost Lite", version: "1.13.21" });
     expect(body.configIsDefault).toBe(true);
     expect(body.status).toBeNull();
     expect(body.statusStaleAfterMs).toBe(24 * 60 * 60 * 1000);
@@ -935,7 +935,7 @@ describe("router /sub", () => {
     expect(secondBody.length).toBe(firstBody.length);
     expect(second.headers.get("etag")).not.toBe(firstEtag);
   });
-  it("emits subscription-userinfo only when every remote source provides the fields", async () => {
+  it("emits subscription-userinfo aggregated from remote sources that provide the fields", async () => {
     const h = createHarness();
     const SS_LINK = "ss://YWVzLTI1Ni1nY206cGFzc3dvcmQ@example.com:8388#NodeA";
     h.deps.pipeline.fetchText = (async (url: string) => {
@@ -966,7 +966,7 @@ describe("router /sub", () => {
       "upload=11; download=22; total=33; expire=1800000000"
     );
 
-    // 只有一个源提供 userinfo 时不输出该头（用干净环境，避免旧快照干扰）
+    // 只有一个源提供 userinfo 时输出该源的头、无头的源跳过（用干净环境，避免旧快照干扰）
     const partial = createHarness();
     partial.deps.pipeline.fetchText = (async (url: string) => ({
       status: 200,
@@ -987,7 +987,9 @@ describe("router /sub", () => {
       partial.deps
     );
     expect(second.status).toBe(200);
-    expect(second.headers.get("subscription-userinfo")).toBeNull();
+    expect(second.headers.get("subscription-userinfo")).toBe(
+      "upload=1; download=2; total=3; expire=1900000000"
+    );
   });
 
   it("returns 409 REFRESH_IN_PROGRESS when a refresh is already running", async () => {

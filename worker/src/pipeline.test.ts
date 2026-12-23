@@ -854,7 +854,7 @@ describe("refreshAll", () => {
     }
   });
 
-  it("aggregates userinfo only when every remote source provides all fields", async () => {
+  it("aggregates userinfo across remote sources that provide all fields", async () => {
     h.deps.fetchText = (async (url: string) => {
       if (url === "https://a.example.com/sub") {
         return okResponse(base64Subscription([ssNode("a", 8388)]), {
@@ -877,7 +877,7 @@ describe("refreshAll", () => {
     expect(result.info).toEqual({ upload: 11, download: 22, total: 33, expire: 1800000000 });
   });
 
-  it("returns null userinfo when only one source provides it", async () => {
+  it("uses the one source that provides userinfo and skips sources without it", async () => {
     h.deps.fetchText = (async (url: string) => {
       if (url === "https://a.example.com/sub") {
         return okResponse(base64Subscription([ssNode("a", 8388)]), {
@@ -895,7 +895,7 @@ describe("refreshAll", () => {
     const result = await getOrGenerateSubscription(h.deps, token);
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
-    expect(result.info).toBeNull();
+    expect(result.info).toEqual({ upload: 1, download: 2, total: 3, expire: 1900000000 });
   });
 
   it("ignores manual sources when aggregating userinfo", async () => {

@@ -157,7 +157,7 @@ SubBoost 当前的自托管形态是 `local/` 下的 Next.js 16 应用，依赖 
 - 否则按 F5 的按需方式生成；生成后写缓存再返回。
 - 可用节点为 0：`503`，响应体固定为 `No nodes available`，附 `Retry-After: 600`。
 - 成功响应头由 `buildSubscriptionResponseHeaders`（`packages/server-core/src/subscription/response-headers.ts`）生成，参数固定为 `cacheControl: "no-store"`、`cacheExpirySeconds: 43200`、`autoUpdateIntervalSeconds: 43200`、`isAdmin: false`，因此 `profile-update-interval` 为 `12`。
-- `subscription-userinfo`：仅当订阅涉及的所有 remote 源都提供了 `upload`、`download`、`total` 时才输出，三者求和，`expire` 取最小值；否则不输出该头。上游的 `profile-web-page-url` 与 `plan-name` 一律不透传。
+- `subscription-userinfo`：只聚合提供了完整 `upload`、`download`、`total` 的 remote 源，三者求和，`expire` 取最小值；无完整流量头的 remote 源跳过，一个都没有时不输出该头。上游的 `profile-web-page-url` 与 `plan-name` 一律不透传。
 - 附加响应头：`X-Content-Type-Options: nosniff`、`X-Robots-Tag: noindex`。
 
 #### F7 状态与健康

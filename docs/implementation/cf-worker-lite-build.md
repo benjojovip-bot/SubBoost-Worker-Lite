@@ -361,7 +361,7 @@ ENCRYPTION_KEY=replace-with-at-least-32-random-chars
   - 全部源无节点：`getOrGenerateSubscription` 返回 `{ kind: "no-nodes" }`。
   - 持锁时 `refreshAll` 返回 `{ skipped: "locked" }`。
   - 软截止：注入 `now` 使开始后即超过 12 分钟，第二个源不被抓取且状态记录 `deadline-exceeded`。
-  - userinfo 聚合：两个 remote 源都带 `upload`、`download`、`total` 时，`info` 为三者分别求和、`expire` 取较小值；只有一个源带 userinfo 时 `info` 为 `null`；manual 源不参与判定。
+  - userinfo 聚合：只聚合带完整 `upload`、`download`、`total` 的 remote 源，三者分别求和、`expire` 取较小值；无完整流量头的 remote 源跳过、不否决整体；一个带头源都没有时 `info` 为 `null`；manual 源不参与判定。
 - [x] 实现契约见 4.8。
 
 完成条件：测试通过。
@@ -677,7 +677,7 @@ putStatus({...}); releaseLock(owner)
 4. 合并节点，`buildNodeContentKey(node)` 去重保留首次；同内容在多源出现时把后续源 id 并进 `_sourceIds`（链按「源 + 指纹」引用）。
 5. 节点为空返回 `no-nodes`。
 6. `options = buildGenerateOptionsFromConfig(config, { nodes, proxyChains: chains })`；`yaml = generateClashYaml(options)`；异常向上抛，由调用方决定是否回退旧缓存。
-7. `info`：所有 remote 目标源的 `userInfo` 都含 `upload`、`download`、`total` 时求和，`expire` 取最小；否则 `null`。
+7. `info`：只对 `userInfo` 含完整 `upload`、`download`、`total` 的 remote 目标源求和，`expire` 取最小；无完整流量头的 remote 源跳过；一个都没有时 `null`。
 8. 写 `cache:<subId>`，`configHash = computeConfigHash(config)`。
 
 `getOrGenerateSubscription`：`findSubscriptionByToken` 未命中返回 `not-found`；读缓存且 `configHash` 等于当前哈希则命中；否则调用 `generateSubscription(..., { onDemand: true })`；生成抛错且存在旧缓存时返回旧缓存并把错误写入状态。

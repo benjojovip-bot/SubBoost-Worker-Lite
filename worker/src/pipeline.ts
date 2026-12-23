@@ -402,16 +402,20 @@ function aggregateUserInfo(
   let download = 0;
   let total = 0;
   let expire: number | undefined;
+  let counted = 0;
   for (const snapshot of remoteSnapshots) {
     const info = snapshot.userInfo;
+    // 没有完整流量头的远程源只跳过、不否决整体：自建节点池一类源通常不返回
+    // subscription-userinfo，若因此整头不输出，带流量头的源也无法在客户端显示。
     if (
       !info ||
       typeof info.upload !== "number" ||
       typeof info.download !== "number" ||
       typeof info.total !== "number"
     ) {
-      return null;
+      continue;
     }
+    counted += 1;
     upload += info.upload;
     download += info.download;
     total += info.total;
@@ -419,6 +423,7 @@ function aggregateUserInfo(
       expire = expire === undefined ? info.expire : Math.min(expire, info.expire);
     }
   }
+  if (counted === 0) return null;
 
   return {
     upload,

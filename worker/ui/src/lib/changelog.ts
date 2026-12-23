@@ -37,6 +37,19 @@ export type ChangelogEntry = {
 /** 新的在前。维护规则：发版时在最前面插一条，不要改历史条目。 */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.13.21",
+    date: "2026-12-23",
+    title: "无流量头的远程源不再否决订阅用量显示",
+    sections: [
+      {
+        label: "变更",
+        items: [
+          "订阅响应头的 `subscription-userinfo` 改为只聚合带完整 `upload` / `download` / `total` 的远程源：没有流量头的远程源（如自建节点池）只跳过，不再让整头不输出；多个带头源仍求和、`expire` 取最早。客户端卡片显示的用量与到期只代表带头源的合计，不含无头源。",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.13.20",
     date: "2026-12-20",
     title: "Reality 节点别名不再随订阅刷新轮换失效",
